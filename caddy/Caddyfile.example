@@ -24,3 +24,7 @@ listen.grantlonie.com {
 	reverse_proxy /health listen-backend:8000
 	reverse_proxy listen-frontend:80
 }
+
+budget.grantlonie.com {
+	reverse_proxy budget-importer:3001
+}

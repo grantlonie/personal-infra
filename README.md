@@ -188,6 +188,30 @@ For MongoDB, copy `mongo/init/01-create-app-users.js.example` to a non-example
 `.js` file before the first Mongo startup, or create users manually later with
 `mongosh`.
 
+
+## Budget Importer
+
+Budget Importer stores JSON config on its own filesystem mount rather than in
+the shared Postgres service. Its Compose service joins the external
+`personal-infra-shared` network and listens internally on port `3001`.
+
+Host data path (included in Restic backups of `/srv/apps`):
+
+```text
+/srv/apps/budget-importer/data/
+  accounts.json
+  categories.json
+  categorization-rules.json
+```
+
+Expose it through Caddy:
+
+```caddyfile
+budget.grantlonie.com {
+	reverse_proxy budget-importer:3001
+}
+```
+
 ## Backups
 
 Restic stores encrypted, deduplicated snapshots in remote storage such as
