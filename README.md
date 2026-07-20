@@ -134,6 +134,11 @@ networks:
 
 Use one database and one database user per app.
 
+For first-time app deploys (SSH deploy user/key, clone under `/srv/apps`,
+GitHub Actions secrets, and a sample workflow), see
+[docs/app-deploy.md](./docs/app-deploy.md). The sample workflow lives at
+[examples/github-deploy.yml](./examples/github-deploy.yml).
+
 ## Recipes
 
 The Recipes app stores data on its own filesystem mount rather than in the
@@ -194,6 +199,8 @@ For MongoDB, copy `mongo/init/01-create-app-users.js.example` to a non-example
 Budget Importer stores JSON config on its own filesystem mount rather than in
 the shared Postgres service. Its Compose service joins the external
 `personal-infra-shared` network and listens internally on port `3001`.
+
+First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md).
 
 Host data path (included in Restic backups of `/srv/apps`):
 
