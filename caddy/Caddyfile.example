@@ -28,3 +28,7 @@ listen.grantlonie.com {
 budget.grantlonie.com {
 	reverse_proxy budget-importer:3001
 }
+
+vehicles.grantlonie.com {
+	reverse_proxy vehicles:3002
+}

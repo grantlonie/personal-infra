@@ -219,6 +219,38 @@ budget.grantlonie.com {
 }
 ```
 
+## Vehicles
+
+Vehicle maintenance tracker for service/repair reminders (seasonal + odometer),
+logs with attachments, and owner export. Data is SQLite + files under the app
+data mount (not shared Postgres). Compose joins `personal-infra-shared` and
+listens on port `3002`.
+
+Repo: `vehicle-maintenance` (sibling to this infra repo).
+
+Host data path (included in Restic backups of `/srv/apps`):
+
+```text
+/srv/apps/vehicles/data/
+  app.db
+  attachments/
+  vehicles/
+```
+
+Requires outbound HTTPS from the container for Frankfurter CAD→USD rates.
+Auth is a single `APP_TOKEN` env var.
+
+Expose it through Caddy:
+
+```caddyfile
+vehicles.grantlonie.com {
+	reverse_proxy vehicles:3002
+}
+```
+
+First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
+with `APP=vehicles` and the vehicle-maintenance git remote.
+
 ## Backups
 
 Restic stores encrypted, deduplicated snapshots in remote storage such as
