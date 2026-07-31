@@ -128,3 +128,4 @@ already exists — see Recipes or Budget Importer for examples.
 6. [ ] Workflow (or `deploy.sh`) copied from the sample
 7. [ ] Manual `docker compose up` succeeds once
 8. [ ] Push to `main` triggers a successful Actions deploy
+9. [ ] Update `app-portal` (`public/apps.json`) so the new app appears on the portal

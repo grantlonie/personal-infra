@@ -256,7 +256,9 @@ with `APP=vehicles` and the vehicle-maintenance git remote.
 Static directory of personal apps (title, icon, short description grid). Repo:
 `app-portal` (sibling to this infra repo). Compose serves static files with
 nginx on the shared network as container `apps` (port 80). Catalog lives in
-`public/apps.json` in that repo — not derived from this Caddyfile.
+`public/apps.json` in that repo — not derived from this Caddyfile. When you
+build a new app, update that catalog (and redeploy `app-portal`) so it shows
+up on the portal.
 
 Expose it through Caddy:
 
