@@ -32,3 +32,11 @@ budget.grantlonie.com {
 vehicles.grantlonie.com {
 	reverse_proxy vehicles:3002
 }
+
+worship.grantlonie.com {
+	reverse_proxy worship:3003
+}
+
+apps.grantlonie.com {
+	reverse_proxy apps:80
+}

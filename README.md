@@ -251,10 +251,40 @@ vehicles.grantlonie.com {
 First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
 with `APP=vehicles` and the vehicle-maintenance git remote.
 
+## App Portal
+
+Static directory of personal apps (title, icon, short description grid). Repo:
+`app-portal` (sibling to this infra repo). Compose serves static files with
+nginx on the shared network as container `apps` (port 80). Catalog lives in
+`public/apps.json` in that repo — not derived from this Caddyfile.
+
+Expose it through Caddy:
+
+```caddyfile
+apps.grantlonie.com {
+	reverse_proxy apps:80
+}
+```
+
+First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
+with `APP=app-portal`.
+
 ## Backups
 
 Restic stores encrypted, deduplicated snapshots in remote storage such as
 Backblaze B2, Cloudflare R2, AWS S3, Wasabi, or an SFTP target.
+
+Files and databases share the **same Restic repository and the same snapshot**
+per backup run. They are different paths inside that snapshot:
+
+| What | Path in each snapshot |
+| --- | --- |
+| App files | `/srv/apps` |
+| Infra files | `/srv/infra` |
+| Database dumps | `/srv/backups/database-dumps` |
+
+Live Postgres/Mongo/Redis data directories are excluded. `backup.sh` creates
+logical dumps first, then Restic backs those dumps up with the files.
 
 Initialize the Restic repository once:
 
@@ -271,7 +301,7 @@ Run a backup:
 The backup script:
 
 - Creates a Postgres `pg_dumpall` logical dump.
-- Creates a MongoDB archive dump.
+- Creates a MongoDB archive dump (skipped if Mongo is not running).
 - Backs up `/srv/apps`, `/srv/infra`, and `/srv/backups/database-dumps`.
 - Applies retention for 7 daily, 4 weekly, and 6 monthly snapshots.
 
@@ -281,7 +311,31 @@ Schedule it with cron or a systemd timer. A simple cron example:
 15 3 * * * cd /srv/infra/personal-infra && ./backups/backup.sh >> /var/log/personal-infra-backup.log 2>&1
 ```
 
+### Verify backups
+
+From `/srv/infra/personal-infra` on the VPS:
+
+```bash
+# Recent snapshots exist?
+docker compose run --rm --entrypoint restic restic-backup snapshots
+
+# Repository integrity
+docker compose run --rm --entrypoint restic restic-backup check
+
+# Cron job output
+tail -n 100 /var/log/personal-infra-backup.log
+```
+
+You want recent daily snapshots and a clean `check`. Older calendar days may
+already be pruned by the retention policy.
+
 ## Restore
+
+List snapshots and note the ID for the day you want:
+
+```bash
+docker compose run --rm --entrypoint restic restic-backup snapshots
+```
 
 Restore the latest snapshot into a review directory:
 
@@ -289,15 +343,21 @@ Restore the latest snapshot into a review directory:
 ./backups/restore.sh /srv/restore/latest
 ```
 
-Restore a specific snapshot:
+Restore a specific snapshot (replace `abc12345` with an ID from `snapshots`):
 
 ```bash
-./backups/restore.sh /srv/restore/2026-restore abc12345
+./backups/restore.sh /srv/restore/2026-07-15 abc12345
 ```
 
+Restored content lands under the target directory, for example:
+
+- Files: `/srv/restore/.../srv/apps` and `/srv/restore/.../srv/infra`
+- DB dumps: `/srv/restore/.../srv/backups/database-dumps`
+  (e.g. `postgres/pg_dumpall-....sql`, `mongo/mongodump-....archive`)
+
 Review restored files before copying them back into `/srv/apps` or `/srv/infra`.
-For databases, restore from the logical dumps under
-`/srv/backups/database-dumps` in the restored snapshot.
+For databases, restore from those logical dumps — not from live DB volume
+directories.
 
 Test restore early. A backup that has never been restored is only a backup
 theory.
