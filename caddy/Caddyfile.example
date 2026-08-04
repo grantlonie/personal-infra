@@ -37,6 +37,10 @@ worship.grantlonie.com {
 	reverse_proxy worship:3003
 }
 
+job-fit.grantlonie.com {
+	reverse_proxy job-fit:3004
+}
+
 apps.grantlonie.com {
 	reverse_proxy apps:80
 }

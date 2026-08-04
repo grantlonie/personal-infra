@@ -251,6 +251,23 @@ vehicles.grantlonie.com {
 First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
 with `APP=vehicles` and the vehicle-maintenance git remote.
 
+## Job Fit
+
+Career accomplishments DB, Fireworks JD matching, and employer share packs.
+Repo: `job-fit`. Compose joins `personal-infra-shared` as container `job-fit`
+(port 3004). Data under `/srv/apps/job-fit/data` (SQLite + uploaded images).
+
+Expose it through Caddy:
+
+```caddyfile
+job-fit.grantlonie.com {
+	reverse_proxy job-fit:3004
+}
+```
+
+First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
+with `APP=job-fit`.
+
 ## App Portal
 
 Static directory of personal apps (title, icon, short description grid). Repo:
