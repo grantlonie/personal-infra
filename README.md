@@ -288,6 +288,34 @@ apps.grantlonie.com {
 First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
 with `APP=app-portal`.
 
+## Documents
+
+Markdown documents with tags, comments, and email sharing. Prose lives in git
+(`content/`); tags/comments/sharing live in SQLite under the app data mount.
+Repo: `documents`. Compose joins `personal-infra-shared` as container
+`documents` (port 3005).
+
+Host data path (included in Restic backups of `/srv/apps`):
+
+```text
+/srv/apps/documents/data/
+  app.db
+```
+
+The checkout's `content/` and `.git` are bind-mounted into the container so
+content deploys and rename detection work after `git pull`.
+
+Expose it through Caddy:
+
+```caddyfile
+documents.grantlonie.com {
+	reverse_proxy documents:3005
+}
+```
+
+First-time checkout and GitHub deploy secrets: [docs/app-deploy.md](./docs/app-deploy.md)
+with `APP=documents`.
+
 ## Backups
 
 Restic stores encrypted, deduplicated snapshots in remote storage such as
