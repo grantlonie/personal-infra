@@ -1,0 +1,14 @@
+---
+# Copy to users_database.yml. Replace the password hash with one you generate:
+#   docker compose run --rm authelia authelia crypto hash generate argon2 --password 'your-password'
+#
+# The hash below is for the example password: change-me-authelia-password
+
+users:
+  grant:
+    disabled: false
+    displayname: 'Grant'
+    email: 'grantlonie@gmail.com'
+    password: '$argon2id$v=19$m=65536,t=3,p=4$/zn98OrHPNtib4GpShP9og$5F4xhRMVj/I2r6buGYlZ+uZXfHpekm3CxLwoohMFACk'
+    groups:
+      - admins

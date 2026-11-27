@@ -1,0 +1,66 @@
+---
+# Copy to configuration.yml and replace every change-me secret before starting.
+# Generate secrets with: openssl rand -hex 32
+# Generate a password hash with:
+#   docker compose run --rm authelia authelia crypto hash generate argon2 --password 'your-password'
+# Then put that hash in users_database.yml.
+
+theme: auto
+
+server:
+  address: 'tcp://:9091'
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: 'ForwardAuth'
+
+log:
+  level: 'info'
+
+# Enable TOTP later by removing `disable` and enrolling in the Authelia portal.
+totp:
+  disable: true
+  issuer: 'grantlonie.com'
+
+identity_validation:
+  reset_password:
+    jwt_secret: 'change-me-authelia-jwt-secret-at-least-64-chars-long-replace-me'
+
+authentication_backend:
+  file:
+    path: '/config/users_database.yml'
+    password:
+      algorithm: 'argon2id'
+
+access_control:
+  default_policy: 'deny'
+  rules:
+    - domain: '*.grantlonie.com'
+      policy: 'one_factor'
+    - domain: 'grantlonie.com'
+      policy: 'one_factor'
+
+session:
+  secret: 'change-me-authelia-session-secret-at-least-64-chars-long-replace'
+  cookies:
+    - name: 'authelia_session'
+      domain: 'grantlonie.com'
+      authelia_url: 'https://auth.grantlonie.com'
+      default_redirection_url: 'https://apps.grantlonie.com'
+      expiration: '1 week'
+      inactivity: '3 days'
+      remember_me: '1 month'
+
+regulation:
+  max_retries: 5
+  find_time: '2 minutes'
+  ban_time: '10 minutes'
+
+storage:
+  encryption_key: 'change-me-authelia-storage-key-at-least-20-chars'
+  local:
+    path: '/data/db.sqlite3'
+
+notifier:
+  filesystem:
+    filename: '/data/notification.txt'

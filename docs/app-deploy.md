@@ -118,14 +118,31 @@ App repos may keep a small `deploy.sh` that pushes the current branch and runs
 the same remote commands as the workflow. It should also assume the checkout
 already exists — see Recipes or Budget Importer for examples.
 
+## Auth (Authelia)
+
+Shared login is owned by personal-infra (Authelia + Caddy). App repos should not
+invent a second owner password when the host is already gated.
+
+- **Private app** (whole site is yours only): add `import authelia` on the
+  hostname in the Caddyfile. Optional defense in depth: require `Remote-User`
+  inside the container. Link sign-out to
+  `https://auth.grantlonie.com/logout?rd=https://<host>/`.
+- **Mixed app** (public reads + owner writes): keep public paths on a handle
+  that strips `Remote-*` headers; put `import authelia` only on owner/mutating
+  matchers. See recipes, worship, job-fit, and documents in
+  `caddy/Caddyfile.example`.
+
+DNS for `auth.grantlonie.com` must already point at the VPS.
+
 ## Checklist for a new app
 
 1. [ ] App Compose joins `personal-infra-shared`
 2. [ ] Caddy route + DNS for the hostname
-3. [ ] Deploy SSH key generated and installed for `deploy`
-4. [ ] `/srv/apps/<app>` cloned; `data/` created and seeded
-5. [ ] GitHub secrets set (`REMOTE_HOST`, `REMOTE_USER`, `REMOTE_SSH_KEY`, `REMOTE_APP_DIR`)
-6. [ ] Workflow (or `deploy.sh`) copied from the sample
-7. [ ] Manual `docker compose up` succeeds once
-8. [ ] Push to `main` triggers a successful Actions deploy
-9. [ ] Update `app-portal` (`public/apps.json`) so the new app appears on the portal
+3. [ ] Authelia: private host uses `import authelia`, or mixed host lists public bypass vs owner matchers
+4. [ ] Deploy SSH key generated and installed for `deploy`
+5. [ ] `/srv/apps/<app>` cloned; `data/` created and seeded
+6. [ ] GitHub secrets set (`REMOTE_HOST`, `REMOTE_USER`, `REMOTE_SSH_KEY`, `REMOTE_APP_DIR`)
+7. [ ] Workflow (or `deploy.sh`) copied from the sample
+8. [ ] Manual `docker compose up` succeeds once
+9. [ ] Push to `main` triggers a successful Actions deploy
+10. [ ] Update `app-portal` (`public/apps.json`) so the new app appears on the portal

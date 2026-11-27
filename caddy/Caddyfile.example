@@ -4,43 +4,138 @@
 	# email you@example.com
 }
 
+# Shared Authelia forward_auth. Import inside a site or handle block that should
+# require login. Copies identity headers from Authelia onto the upstream request.
+(authelia) {
+	forward_auth authelia:9091 {
+		uri /api/authz/forward-auth
+		copy_headers Remote-User Remote-Groups Remote-Email Remote-Name
+	}
+}
+
+# Strip identity headers so clients cannot spoof them on public routes.
+(strip_remote_identity) {
+	header_up -Remote-User
+	header_up -Remote-Groups
+	header_up -Remote-Email
+	header_up -Remote-Name
+}
+
 :80 {
 	respond "personal-infra Caddy is running"
 }
 
-# Example app route. Copy this file to caddy/Caddyfile, then replace the
-# hostname and upstream service names as you add app repositories.
-#
-# monitor.example.com {
-# 	reverse_proxy uptime-kuma:3001
-# }
-#
-recipes.grantlonie.com {
-	reverse_proxy recipes:8000
+# Authelia portal (login / logout / 2FA setup).
+auth.grantlonie.com {
+	reverse_proxy authelia:9091
 }
 
+# monitor.example.com {
+# 	import authelia
+# 	reverse_proxy uptime-kuma:3001
+# }
+
+# Mixed: public recipe reads; mutating /api requires Authelia.
+recipes.grantlonie.com {
+	@ownerApi {
+		method POST PUT PATCH DELETE
+		path /api/*
+	}
+	handle @ownerApi {
+		import authelia
+		reverse_proxy recipes:8000
+	}
+	handle {
+		reverse_proxy recipes:8000 {
+			import strip_remote_identity
+		}
+	}
+}
+
+# Private: whole host behind Authelia.
 listen.grantlonie.com {
+	import authelia
 	reverse_proxy /api/* listen-backend:8000
 	reverse_proxy /health listen-backend:8000
 	reverse_proxy listen-frontend:80
 }
 
 budget.grantlonie.com {
+	import authelia
 	reverse_proxy budget-importer:3001
 }
 
 vehicles.grantlonie.com {
+	import authelia
 	reverse_proxy vehicles:3002
 }
 
+# Mixed: public song/set reads and live WebSocket; mutating /api requires Authelia.
 worship.grantlonie.com {
-	reverse_proxy worship:3003
+	@ownerApi {
+		method POST PUT PATCH DELETE
+		path /api/*
+	}
+	handle @ownerApi {
+		import authelia
+		reverse_proxy worship:3003
+	}
+	handle {
+		reverse_proxy worship:3003 {
+			import strip_remote_identity
+		}
+	}
 }
 
+# Mixed: public share packs; everything else requires Authelia.
 job-fit.grantlonie.com {
-	reverse_proxy job-fit:3004
+	@public {
+		path /api/public/* /api/health /s/*
+	}
+	handle @public {
+		reverse_proxy job-fit:3004 {
+			import strip_remote_identity
+		}
+	}
+	handle {
+		import authelia
+		reverse_proxy job-fit:3004
+	}
 }
 
 apps.grantlonie.com {
+	import authelia
 	reverse_proxy apps:80
+}
+
+# Mixed: public/shared docs and guest magic links stay open; owner APIs require Authelia.
+documents.grantlonie.com {
+	@ownerApi {
+		path /api/documents/*/tags /api/documents/*/visibility
+		method PUT
+	}
+	@ownerComments {
+		path /api/comments/accepted /api/comments/applied /api/comments/export
+	}
+	@ownerCommentMut {
+		path /api/comments/*
+		method PATCH DELETE
+	}
+	handle @ownerApi {
+		import authelia
+		reverse_proxy documents:3005
+	}
+	handle @ownerComments {
+		import authelia
+		reverse_proxy documents:3005
+	}
+	handle @ownerCommentMut {
+		import authelia
+		reverse_proxy documents:3005
+	}
+	handle {
+		reverse_proxy documents:3005 {
+			import strip_remote_identity
+		}
+	}
 }

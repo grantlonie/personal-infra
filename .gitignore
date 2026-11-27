@@ -3,6 +3,14 @@ backups/restic.env
 caddy/Caddyfile
 deploy.sh
 
+# Authelia runtime config and SQLite (keep *.example committed)
+authelia/configuration.yml
+authelia/users_database.yml
+authelia/db.sqlite3
+authelia/notification.txt
+authelia/*.db
+authelia/*.sqlite*
+
 # Local state and generated dumps
 *.log
 *.tmp

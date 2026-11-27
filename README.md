@@ -8,6 +8,7 @@ This repo is intended to own shared platform services:
 - MongoDB for apps that need a document database
 - Redis for caches and queues
 - Caddy for HTTPS reverse proxying
+- Authelia for shared login across personal apps
 - Uptime Kuma for monitoring
 - Restic for encrypted offsite backups
 
@@ -54,7 +55,7 @@ Create the host directories used by bind mounts. The Compose file uses
 `HOST_DATA_ROOT`, which defaults to `/srv`:
 
 ```bash
-sudo mkdir -p /srv/apps /srv/infra /srv/backups/database-dumps
+sudo mkdir -p /srv/apps /srv/infra/authelia /srv/backups/database-dumps
 sudo chown -R "$USER":"$USER" /srv/apps /srv/infra /srv/backups
 ```
 
@@ -93,6 +94,21 @@ cp caddy/Caddyfile.example caddy/Caddyfile
 Then update the Compose mount or set `CADDYFILE_PATH=./caddy/Caddyfile` in
 `.env`.
 
+Set up Authelia before exposing protected hosts (see [Shared Auth](#shared-auth)):
+
+```bash
+cp authelia/configuration.yml.example authelia/configuration.yml
+cp authelia/users_database.yml.example authelia/users_database.yml
+```
+
+Replace the JWT, session, and storage secrets in `configuration.yml` (`openssl rand -hex 32`). Generate a password hash and put it in `users_database.yml`:
+
+```bash
+docker compose run --rm authelia authelia crypto hash generate argon2 --password 'your-password'
+```
+
+Point a DNS `A` record for `auth.grantlonie.com` at the VPS.
+
 ## Start The Stack
 
 ```bash
@@ -111,6 +127,37 @@ docker compose --profile mongo --profile redis up -d
 Databases are only exposed on the private Docker network. Do not add public
 `5432`, `27017`, or `6379` port mappings unless you have a specific secured
 use case.
+
+## Shared Auth
+
+Authelia is the single login for personal apps. The portal lives at
+`https://auth.grantlonie.com`. Caddy uses `forward_auth` so a session cookie on
+`.grantlonie.com` unlocks protected hosts. Authelia copies `Remote-User`,
+`Remote-Groups`, `Remote-Email`, and `Remote-Name` onto the upstream request.
+Public routes on mixed apps strip those headers so clients cannot spoof them.
+
+| Host pattern | Caddy behavior |
+| --- | --- |
+| Private (`listen`, `vehicles`, `budget`, `apps`) | Entire host requires Authelia |
+| Mixed (`recipes`, `worship`, `job-fit`, `documents`) | Public reads stay open; owner/mutating APIs require Authelia |
+
+Caddy snippets in the Caddyfile:
+
+- `(authelia)` — `forward_auth` to `authelia:9091`
+- `(strip_remote_identity)` — drop client-supplied `Remote-*` headers on public handles
+
+**New private app:** add the hostname block with `import authelia` before
+`reverse_proxy`, plus a DNS `A` record. No app-level login form.
+
+**New mixed app:** keep public paths on a handle that strips `Remote-*`, and put
+`import authelia` only on owner/mutating matchers. In the app, treat
+`Remote-User` (or `Remote-Email`) as the owner identity. Guest/public features
+stay inside the app (for example Documents magic links).
+
+Sign-out URL: `https://auth.grantlonie.com/logout?rd=https://<app-host>/`.
+
+TOTP is disabled in the example config (`totp.disable: true`). Enable it later
+in Authelia without changing the apps.
 
 ## App Repository Integration
 
@@ -238,7 +285,7 @@ Host data path (included in Restic backups of `/srv/apps`):
 ```
 
 Requires outbound HTTPS from the container for Frankfurter CAD→USD rates.
-Auth is a single `APP_TOKEN` env var.
+Auth is Authelia via Caddy `forward_auth` on the whole host.
 
 Expose it through Caddy:
 
@@ -416,8 +463,9 @@ theory.
 - Do not commit `.env`, `backups/restic.env`, or real Caddy configs with
   private domains/secrets.
 - Keep the VPS patched.
-- Protect admin dashboards with strong app auth, Tailscale, Cloudflare Access,
-  Authelia, or Authentik.
+- Protect personal apps with Authelia via Caddy `forward_auth` (see
+  [Shared Auth](#shared-auth)). Keep Uptime Kuma and other admin UIs off the
+  public internet or behind the same gate.
 - Monitor disk usage. Databases and uploads can fill small VPS disks quickly.
 
 ## Layout
@@ -446,6 +494,7 @@ Repo layout:
 personal-infra/
   docker-compose.yml
   .env.example
+  authelia/
   caddy/
   backups/
   postgres/

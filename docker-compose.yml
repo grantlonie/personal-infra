@@ -62,6 +62,18 @@ services:
       timeout: 5s
       retries: 5
 
+  authelia:
+    image: authelia/authelia:4.38
+    container_name: personal-infra-authelia
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${AUTHELIA_CONFIG_PATH:-./authelia}:/config:ro
+      - ${HOST_DATA_ROOT:-/srv}/infra/authelia:/data
+    networks:
+      - shared
+
   caddy:
     image: caddy:2-alpine
     container_name: personal-infra-caddy
@@ -80,6 +92,7 @@ services:
       - shared
     depends_on:
       - uptime-kuma
+      - authelia
 
   uptime-kuma:
     image: louislam/uptime-kuma:1
