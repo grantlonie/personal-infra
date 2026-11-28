@@ -139,7 +139,7 @@ Public routes on mixed apps strip those headers so clients cannot spoof them.
 | Host pattern | Caddy behavior |
 | --- | --- |
 | Private (`listen`, `vehicles`, `budget`, `apps`) | Entire host requires Authelia |
-| Mixed (`recipes`, `worship`, `job-fit`, `documents`) | Public reads stay open; owner/mutating APIs require Authelia |
+| Mixed (`recipes`, `worship`, `job-fit`, `documents`) | Public reads stay open; owner/mutating APIs require Authelia (`documents` also leaves `GET /api/comments/accepted` public) |
 
 Caddy snippets in the Caddyfile:
 

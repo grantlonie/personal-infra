@@ -115,7 +115,7 @@ documents.grantlonie.com {
 		method PUT
 	}
 	@ownerComments {
-		path /api/comments/accepted /api/comments/applied /api/comments/export
+		path /api/comments/applied /api/comments/export
 	}
 	@ownerCommentMut {
 		path /api/comments/*
