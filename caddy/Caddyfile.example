@@ -109,23 +109,17 @@ apps.grantlonie.com {
 }
 
 # Mixed: public/shared docs and guest magic links stay open; owner APIs require Authelia.
+# Comment script routes stay public at the edge and are gated by OWNER_API_TOKEN in the app.
 documents.grantlonie.com {
 	@ownerApi {
 		path /api/documents/*/tags /api/documents/*/visibility
 		method PUT
-	}
-	@ownerComments {
-		path /api/comments/applied /api/comments/export
 	}
 	@ownerCommentMut {
 		path /api/comments/*
 		method PATCH DELETE
 	}
 	handle @ownerApi {
-		import authelia
-		reverse_proxy documents:3005
-	}
-	handle @ownerComments {
 		import authelia
 		reverse_proxy documents:3005
 	}
